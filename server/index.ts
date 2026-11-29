@@ -89,7 +89,7 @@ async function handleAPI(req: Request, env: Env, url: URL) {
           SELECT favorite_id AS id, MIN(favorite_name) AS name, COUNT(*) AS votes
           FROM trainers WHERE favorite_id IS NOT NULL GROUP BY favorite_id
         ), ranked AS (
-          SELECT *, RANK() OVER (ORDER BY votes DESC) AS place,
+          SELECT *, DENSE_RANK() OVER (ORDER BY votes DESC) AS place,
             SUM(votes) OVER () AS totalVotes, COUNT(*) OVER () AS distinctPokemon
           FROM favorites
         )

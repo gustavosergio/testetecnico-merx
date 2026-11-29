@@ -188,8 +188,8 @@ test('ranking inclui todos os empatados em décimo e mantém os totais gerais', 
   const insert = env.DB.prepare(
     'INSERT INTO trainers (name_key, name, session_hash, favorite_id, favorite_name) VALUES (?, ?, ?, ?, ?)',
   )
-  for (let id = 1; id <= 13; id++) {
-    const votes = id <= 9 ? 3 : id <= 12 ? 2 : 1
+  for (let id = 1; id <= 14; id++) {
+    const votes = id <= 8 ? 13 - id : id <= 10 ? 4 : id <= 13 ? 3 : 2
     for (let vote = 1; vote <= votes; vote++) {
       const name = `Treinador${id}-${vote}`
       await insert.bind(name.toLowerCase(), name, name, id, 'pokemon' + id).run()
@@ -201,15 +201,15 @@ test('ranking inclui todos os empatados em décimo e mantém os totais gerais', 
   const count = await worker.fetch(
     new Request('https://kalos.test/api/trainers?count=1'), env,
   )
-  assert.deepEqual(await count.json(), { total: 36 })
+  assert.deepEqual(await count.json(), { total: 89 })
 
   const ranking = await (await request()).json()
-  assert.equal(ranking.totalVotes, 35)
-  assert.equal(ranking.distinctPokemon, 13)
-  assert.deepEqual(ranking.entries.map(({ id }) => id), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
-  assert.deepEqual(ranking.entries.slice(9).map(({ place }) => place), [10, 10, 10])
+  assert.equal(ranking.totalVotes, 88)
+  assert.equal(ranking.distinctPokemon, 14)
+  assert.deepEqual(ranking.entries.map(({ id }) => id), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])
+  assert.deepEqual(ranking.entries.slice(8).map(({ place }) => place), [9, 9, 10, 10, 10])
   assert.deepEqual(ranking.entries[0], {
-    id: 1, name: 'pokemon1', votes: 4, place: 1,
-    voters: ['Aline', 'Treinador1-1', 'Treinador1-2', 'Treinador1-3'],
+    id: 1, name: 'pokemon1', votes: 13, place: 1,
+    voters: ['Aline', ...Array.from({ length: 12 }, (_, i) => 'Treinador1-' + (i + 1)).sort()],
   })
 })
