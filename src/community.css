@@ -508,16 +508,35 @@
   font-size: 1.5rem;
   font-weight: 700;
 }
+.tied-podium {
+  align-items: stretch;
+}
+.tied-podium .podium-place {
+  grid-column: auto;
+  grid-row: auto;
+}
 .ranking-voters {
-  width: 100%;
-  padding-block: 0.25rem;
+  max-width: 100%;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   font-size: 0.875rem;
+}
+.podium-place .ranking-voters {
+  margin-top: auto;
+}
+.ranking-rest .ranking-voters {
+  margin-left: auto;
+}
+.voter-list {
+  max-height: min(40vh, 20rem);
+  overflow-y: auto;
+  padding-inline-start: 1.5rem;
   overflow-wrap: anywhere;
 }
-.ranking-voters summary {
-  cursor: pointer;
-  text-decoration: underline;
-}
-.ranking-voters p {
-  margin: 0.35rem 0 0;
+.voter-list li {
+  padding-block: 0.3rem;
 }

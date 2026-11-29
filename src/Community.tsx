@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { communityRequest } from './trainer'
 import { displayName } from './catalog'
 
-type Entry = { id: number; name: string; votes: number; voters: string[] }
+type Entry = { id: number; name: string; votes: number; place: number; voters: string[] }
 type Ranking = { totalVotes: number; distinctPokemon: number; entries: Entry[] }
 function Art({ entry }: { entry: Entry }) {
   return (
@@ -16,16 +16,28 @@ function Art({ entry }: { entry: Entry }) {
 function votes(n: number) {
   return n === 1 ? '1 favorito' : n + ' favoritos'
 }
-function Voters({ entry }: { entry: Entry }) {
+function VoterDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    dialog.current?.showModal()
+  }, [])
+
   return (
-    <details className="ranking-voters">
-      <summary aria-label={`Quem votou em ${displayName(entry.name)}`}>Quem votou</summary>
-      <p>{entry.voters.join(', ')}</p>
-    </details>
+    <dialog ref={dialog} className="trainer-dialog voter-dialog" aria-labelledby="voter-title" onClose={onClose}>
+      <h2 id="voter-title">Quem votou em {displayName(entry.name)}</h2>
+      <p>{votes(entry.votes)}</p>
+      <ul className="voter-list" tabIndex={0} aria-label="Treinadores que votaram">
+        {entry.voters.map((name) => <li key={name}>{name}</li>)}
+      </ul>
+      <form method="dialog" className="trainer-actions">
+        <button autoFocus>Fechar</button>
+      </form>
+    </dialog>
   )
 }
 export default function Community({ revision = 0 }: { revision?: number }) {
   const [ranking, setRanking] = useState<Ranking | null>(null)
+  const [selected, setSelected] = useState<Entry | null>(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
@@ -43,11 +55,25 @@ export default function Community({ revision = 0 }: { revision?: number }) {
     return () => controller.abort()
   }, [revision, attempt])
   const entries = ranking?.entries ?? []
+  const podium = entries.filter(({ place }) => place <= 3)
+  const rest = entries.filter(({ place }) => place > 3)
+  const tiedPodium = new Set(podium.map(({ place }) => place)).size < podium.length
+  function voterButton(entry: Entry) {
+    return (
+      <button
+        className="ranking-voters"
+        aria-label={`Quem votou em ${displayName(entry.name)}`}
+        onClick={() => setSelected(entry)}
+      >
+        Quem votou
+      </button>
+    )
+  }
   return (
     <section className="community community-stadium" aria-labelledby="community-title">
       <div className="scenery-panel stadium-ranking">
         <h2 id="community-title">Favoritos da comunidade</h2>
-        <p>Até 10 Pokémon mais escolhidos pelos treinadores.</p>
+        <p>Os favoritos dos treinadores até o 10º lugar, incluindo os empatados.</p>
         {error ? (
           <div role="alert">
             {error}{' '}
@@ -72,42 +98,36 @@ export default function Community({ revision = 0 }: { revision?: number }) {
                 catálogo!
               </p>
             )}
-            <ol className="community-podium">
-              {[0, 1, 2].map((i) => (
-                <li key={i} className={'podium-place place-' + (i + 1)}>
-                  <span className="podium-number">{i + 1}º</span>
-                  <div className="podium-art">
-                    {entries[i] ? (
-                      <Art entry={entries[i]} />
-                    ) : (
-                      <span aria-hidden="true">◇</span>
-                    )}
-                  </div>
-                  <strong>
-                    {entries[i] ? displayName(entries[i].name) : 'Em aberto'}
-                  </strong>
-                  <span className="ranking-count">{votes(entries[i]?.votes ?? 0)}</span>
-                  {entries[i] && <Voters entry={entries[i]} />}
-                </li>
-              ))}
-            </ol>
-            <ol className="ranking-rest" start={4}>
-              {Array.from({ length: 7 }, (_, index) => index + 3).map((i) => (
-                <li key={i}>
-                  <b>{i + 1}º</b>
-                  {entries[i] && <Art entry={entries[i]} />}
-                  <strong>
-                    {entries[i] ? displayName(entries[i].name) : 'Em aberto'}
-                  </strong>
-                  <span className="ranking-count">{votes(entries[i]?.votes ?? 0)}</span>
-                  {entries[i] && <Voters entry={entries[i]} />}
-                </li>
-              ))}
-            </ol>
-            <p><strong>Critério de desempate.</strong> Se dois Pokémon têm o mesmo número de votos, o de menor número na Pokédex fica na frente.</p>
+            {podium.length > 0 && (
+              <ol className={tiedPodium ? 'community-podium tied-podium' : 'community-podium'}>
+                {podium.map((entry) => (
+                  <li key={entry.id} className={'podium-place place-' + entry.place}>
+                    <span className="podium-number">{entry.place}º</span>
+                    <div className="podium-art"><Art entry={entry} /></div>
+                    <strong>{displayName(entry.name)}</strong>
+                    <span className="ranking-count">{votes(entry.votes)}</span>
+                    {voterButton(entry)}
+                  </li>
+                ))}
+              </ol>
+            )}
+            {rest.length > 0 && (
+              <ol className="ranking-rest" start={rest[0].place}>
+                {rest.map((entry) => (
+                  <li key={entry.id} value={entry.place}>
+                    <b>{entry.place}º</b>
+                    <Art entry={entry} />
+                    <strong>{displayName(entry.name)}</strong>
+                    <span className="ranking-count">{votes(entry.votes)}</span>
+                    {voterButton(entry)}
+                  </li>
+                ))}
+              </ol>
+            )}
           </>
         )}
       </div>
+      {selected && <VoterDialog entry={selected} onClose={() => setSelected(null)} />}
     </section>
   )
 }
