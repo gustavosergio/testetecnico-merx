@@ -55,9 +55,7 @@ export default function Community({ revision = 0 }: { revision?: number }) {
     return () => controller.abort()
   }, [revision, attempt])
   const entries = ranking?.entries ?? []
-  const podium = entries.filter(({ place }) => place <= 3)
   const rest = entries.filter(({ place }) => place > 3)
-  const tiedPodium = new Set(podium.map(({ place }) => place)).size < podium.length
   function voterButton(entry: Entry) {
     return (
       <button
@@ -98,17 +96,32 @@ export default function Community({ revision = 0 }: { revision?: number }) {
                 catálogo!
               </p>
             )}
-            {podium.length > 0 && (
-              <ol className={tiedPodium ? 'community-podium tied-podium' : 'community-podium'}>
-                {podium.map((entry) => (
-                  <li key={entry.id} className={'podium-place place-' + entry.place}>
-                    <span className="podium-number">{entry.place}º</span>
-                    <div className="podium-art"><Art entry={entry} /></div>
-                    <strong>{displayName(entry.name)}</strong>
-                    <span className="ranking-count">{votes(entry.votes)}</span>
-                    {voterButton(entry)}
-                  </li>
-                ))}
+            {entries.length > 0 && (
+              <ol className="community-podium" aria-label="Pódio">
+                {[1, 2, 3].map((place) => {
+                  const group = entries.filter((entry) => entry.place === place)
+                  return (
+                    <li key={place} className={'podium-place place-' + place}>
+                      {group.length > 0 && (
+                        <ul
+                          className="podium-group"
+                          aria-label={`Pokémon em ${place}º lugar`}
+                          tabIndex={group.length > 3 ? 0 : undefined}
+                        >
+                          {group.map((entry) => (
+                            <li key={entry.id} className="podium-pokemon">
+                              <div className="podium-art"><Art entry={entry} /></div>
+                              <strong>{displayName(entry.name)}</strong>
+                              <span className="ranking-count">{votes(entry.votes)}</span>
+                              {voterButton(entry)}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <span className="podium-number">{place}º</span>
+                    </li>
+                  )
+                })}
               </ol>
             )}
             {rest.length > 0 && (

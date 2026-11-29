@@ -73,7 +73,6 @@
     .dex-card,
     .ranking-empty,
     .starter-picker,
-    .podium-place,
     .dex-detail-img
   ) {
   background: var(--night-panel);
@@ -98,7 +97,7 @@
     .dex-detail-info > small,
     .dex-choices summary span,
     .trainer-dialog small,
-    .podium-place > .ranking-count,
+    .podium-pokemon > .ranking-count,
     .ranking-rest li > span
   ) {
   color: var(--night-muted);
